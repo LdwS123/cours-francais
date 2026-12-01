@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand test à trous</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#fffdf8; --ink:#1d1b16; --soft:#6b6558; --line:#e0dbd0;
+  --acc:#8a2f2f; --acc-soft:#f3e3e1; --ok:#2e6b43; --ok-soft:#e3f0e7;
+  --bad:#a52727; --bad-soft:#f8e3e3; --warn:#8a6a1f;
+  --tip:#241f19; --tip-ink:#f7f3ea;
+  --shadow:0 1px 2px rgba(29,27,22,.06), 0 8px 24px rgba(29,27,22,.05);
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15140f; --card:#1e1c17; --ink:#f0ece2; --soft:#a39c8d; --line:#302d26;
+    --acc:#e4a0a0; --acc-soft:#3a2524; --ok:#8fd3a6; --ok-soft:#1d3024;
+    --bad:#f0a0a0; --bad-soft:#36211f; --warn:#d9bd73;
+    --tip:#f0ece2; --tip-ink:#15140f;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15140f; --card:#1e1c17; --ink:#f0ece2; --soft:#a39c8d; --line:#302d26;
+  --acc:#e4a0a0; --acc-soft:#3a2524; --ok:#8fd3a6; --ok-soft:#1d3024;
+  --bad:#f0a0a0; --bad-soft:#36211f; --warn:#d9bd73;
+  --tip:#f0ece2; --tip-ink:#15140f;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:17px/1.65 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:780px; margin:0 auto; padding:24px 16px 72px}
+h1{font-size:30px; line-height:1.2; margin:0 0 6px; letter-spacing:-.01em}
+h2{font-size:21px; margin:32px 0 12px}
+.lead{color:var(--soft); margin:0 0 22px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px; box-shadow:var(--shadow)}
+.btn{
+  display:inline-block; font:inherit; font-size:16px; cursor:pointer;
+  background:var(--acc); color:#fff; border:0; border-radius:10px;
+  padding:12px 22px; box-shadow:var(--shadow);
+}
+:root[data-theme="dark"] .btn, html:not([data-theme="light"]) .btn{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{background:#8a2f2f}}
+.btn:disabled{opacity:.4; cursor:default}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line); box-shadow:none}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.sp{flex:1}
+
+/* barre haute */
+.top{
+  position:sticky; top:0; z-index:5; background:var(--bg);
+  padding:10px 0 12px; margin:-24px 0 16px; border-bottom:1px solid var(--line);
+}
+.meta{display:flex; gap:14px; align-items:baseline; font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:var(--soft); flex-wrap:wrap}
+.meta b{color:var(--ink); font-size:15px}
+.bar{display:block; height:6px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:9px}
+.bar i{display:block; height:100%; width:0; background:var(--acc); transition:width .25s}
+
+/* texte à trous */
+.texte{font-size:20px; line-height:2.05; margin:4px 0 6px}
+.blank{
+  display:inline-block; min-width:92px; text-align:center; padding:1px 10px;
+  border-bottom:2px solid var(--acc); border-radius:4px 4px 0 0;
+  background:var(--acc-soft); color:var(--acc);
+  font-family:system-ui,-apple-system,sans-serif; font-size:16px; font-weight:600;
+}
+.blank.done{background:transparent; border-bottom-color:var(--soft); color:var(--ink); font-weight:600}
+.blank .n{font-size:13px; opacity:.85; margin-right:3px}
+
+/* mots traduisibles */
+.m{cursor:help; border-radius:3px}
+.m:hover, .m.hl{background:var(--acc-soft); box-shadow:0 1px 0 var(--acc)}
+.m:focus-visible{outline:2px solid var(--acc); outline-offset:1px}
+#tip{
+  position:fixed; left:0; top:0; z-index:50; max-width:min(300px,78vw);
+  background:var(--tip); color:var(--tip-ink); border-radius:9px;
+  padding:7px 11px; font:15px/1.4 system-ui,-apple-system,sans-serif;
+  box-shadow:0 6px 22px rgba(0,0,0,.28); pointer-events:none;
+  opacity:0; transform:translateY(3px); transition:opacity .11s, transform .11s;
+}
+#tip.on{opacity:1; transform:none}
+.hint{font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:var(--soft); margin:0 0 18px}
+
+/* groupes de choix */
+.grp{border-top:1px solid var(--line); padding:14px 0 4px}
+.grp .lbl{font-family:system-ui,-apple-system,sans-serif; font-size:12px; letter-spacing:.07em; text-transform:uppercase; color:var(--soft); margin-bottom:9px}
+.opts{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px}
+.opt{
+  font:inherit; font-family:system-ui,-apple-system,sans-serif; font-size:16px;
+  cursor:pointer; text-align:left; padding:11px 13px;
+  background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px;
+}
+.opt:hover{border-color:var(--acc)}
+.opt.sel{background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600}
+.opt:disabled{cursor:default}
+.opt.wasgood{background:var(--ok-soft); border-color:var(--ok); color:var(--ok); font-weight:700; opacity:1}
+.opt.wasbad{background:var(--bad-soft); border-color:var(--bad); color:var(--bad); text-decoration:line-through; opacity:1}
+.opt:disabled:not(.wasgood):not(.wasbad){opacity:.45}
+
+/* retour après chaque texte */
+.fb{
+  display:flex; gap:10px; align-items:baseline; margin:14px 0 0;
+  font-family:system-ui,-apple-system,sans-serif; font-size:15px; font-weight:600;
+  border-radius:10px; padding:11px 14px;
+}
+.fb.ok{background:var(--ok-soft); color:var(--ok)}
+.fb.ko{background:var(--bad-soft); color:var(--bad)}
+.fb .pts{margin-left:auto; font-size:17px; white-space:nowrap; padding-left:10px}
+
+/* pastilles de progression */
+.dots{display:flex; flex-wrap:wrap; gap:5px; margin:20px 0 0}
+.dot{width:26px; height:26px; border-radius:7px; border:1px solid var(--line); background:var(--card);
+  font:600 11px/1 system-ui,-apple-system,sans-serif; color:var(--soft);
+  display:flex; align-items:center; justify-content:center}
+.dot.full{background:var(--ok-soft); border-color:var(--ok); color:var(--ok)}
+.dot.part{background:var(--acc-soft); border-color:var(--acc); color:var(--acc)}
+.dot.zero{background:var(--bad-soft); border-color:var(--bad); color:var(--bad)}
+.dot.now{outline:2px solid var(--ink); outline-offset:1px}
+
+/* résultat */
+.score{text-align:center; padding:26px 16px}
+.score .big{font-size:60px; line-height:1; font-weight:700; letter-spacing:-.02em}
+.score .sur{font-size:20px; color:var(--soft)}
+.badge{display:inline-block; margin-top:14px; padding:7px 16px; border-radius:99px;
+  font-family:system-ui,-apple-system,sans-serif; font-size:14px; font-weight:600;
+  background:var(--acc-soft); color:var(--acc)}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:20px 0}
+.stat{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center}
+.stat b{display:block; font-size:24px}
+.stat span{font-family:system-ui,-apple-system,sans-serif; font-size:12px; color:var(--soft)}
+
+/* correction */
+.corr{border:1px solid var(--line); background:var(--card); border-radius:var(--r); padding:16px 18px; margin:12px 0; box-shadow:var(--shadow)}
+.corr .hd{display:flex; gap:10px; align-items:baseline; font-family:system-ui,-apple-system,sans-serif; font-size:12px; color:var(--soft); margin-bottom:8px}
+.corr .sc{margin-left:auto; font-weight:700}
+.corr .sc.ok{color:var(--ok)} .corr .sc.ko{color:var(--bad)}
+.corr p{margin:0 0 8px; font-size:18px; line-height:1.95}
+.good{background:var(--ok-soft); color:var(--ok); font-weight:700; padding:1px 7px; border-radius:6px;
+  font-family:system-ui,-apple-system,sans-serif; font-size:16px}
+.good .m:hover, .good .m.hl{background:rgba(0,0,0,.1); box-shadow:none}
+.yours{background:var(--bad-soft); color:var(--bad); text-decoration:line-through; padding:1px 6px; border-radius:6px;
+  font-family:system-ui,-apple-system,sans-serif; font-size:15px; margin-left:4px}
+.en{color:var(--soft); font-size:15px; font-style:italic; border-top:1px dashed var(--line); padding-top:8px; margin:0}
+.note{font-family:system-ui,-apple-system,sans-serif; font-size:13px; color:var(--warn); margin:10px 0 0}
+.hidden{display:none !important}
+label.chk{font-family:system-ui,-apple-system,sans-serif; font-size:14px; color:var(--soft); cursor:pointer}
+footer{margin-top:40px; color:var(--soft); font-size:13px; font-family:system-ui,-apple-system,sans-serif; text-align:center}
+@media(max-width:520px){
+  .texte{font-size:18px; line-height:2}
+  h1{font-size:25px}
+  .opts{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ════════ INTRO ════════ -->
+<section id="intro">
+  <h1>Grand test à trous</h1>
+  <p class="lead">66 textes · 198 trous · tout au clic</p>
+  <div class="card">
+    <p style="margin-top:0">À chaque fois, un petit texte avec <b>trois trous</b>. Pour chaque trou, quatre propositions : tu cliques sur celle qui va. Rien à écrire.</p>
+    <p><b>Correction après chaque texte.</b> Tu valides tes trois choix, tu vois tout de suite ce qui était juste, ce qui était faux, et la phrase en anglais. Puis tu passes au texte suivant.</p>
+    <p><b>Chaque mot est traduit.</b> Passe la souris sur n'importe quel mot du texte — ou touche-le sur téléphone — et sa traduction anglaise apparaît.</p>
+    <p>Les verbes sont mélangés de partout : temps du passé, subjonctif, conditionnel, accords du participe, plus les pronoms (<i>en</i>, <i>y</i>, <i>le</i>, <i>lui</i>, <i>leur</i>), les prépositions et les tournures.</p>
+    <p style="color:var(--soft)">L'ordre des textes et des propositions change à chaque partie.</p>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="go">Commencer</button>
+      <span style="color:var(--soft); font-size:14px">≈ 45 min</span>
+    </div>
+  </div>
+  <footer>Note sur 198 · aussi convertie sur 100</footer>
+</section>
+
+<!-- ════════ TEST ════════ -->
+<section id="test" class="hidden">
+  <div class="top">
+    <div class="meta">
+      <span>Texte <b id="num">1</b> / <span id="tot">66</span></span>
+      <span>Justes <b id="cnt">0</b> / <span id="seen">0</span></span>
+      <span class="sp"></span>
+      <span id="chrono">0:00</span>
+    </div>
+    <span class="bar"><i id="fill"></i></span>
+  </div>
+
+  <div class="texte" id="texte"></div>
+  <p class="hint" id="hint">Passe sur un mot pour sa traduction anglaise.</p>
+  <div id="choix"></div>
+  <div id="fbbox"></div>
+
+  <div class="row" style="margin-top:24px">
+    <button class="btn" id="act">Vérifier</button>
+    <button class="btn ghost" id="skip">Je ne sais pas</button>
+    <span class="sp"></span>
+    <button class="btn ghost" id="end">Terminer</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</section>
+
+<!-- ════════ RÉSULTAT ════════ -->
+<section id="fin" class="hidden">
+  <div class="score card">
+    <div class="big"><span id="pts">0</span><span class="sur"> / 198</span></div>
+    <div class="sur" id="pct">0 % — 0 / 20</div>
+    <div class="badge" id="mention">—</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sJuste">0</b><span>justes</span></div>
+    <div class="stat"><b id="sFaux">0</b><span>faux</span></div>
+    <div class="stat"><b id="sVide">0</b><span>sans réponse</span></div>
+    <div class="stat"><b id="sTemps">0:00</b><span>durée</span></div>
+  </div>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="onlyBad"> n'afficher que mes erreurs</label>
+    <span class="sp"></span>
+    <button class="btn ghost" id="again">Recommencer</button>
+  </div>
+  <h2>Toute la correction</h2>
+  <div id="corr"></div>
+  <footer>Bonne réponse en vert · ton choix barré en rouge · traduction anglaise sous chaque texte · passe sur un mot pour le traduire</footer>
+</section>
+
+</div>
+<script>
+// Grand test à trous — chaque entrée : [texte avec ###, [[bonne, piège, piège, piège], ...], traduction anglaise]
+// La première option de chaque trou est TOUJOURS la bonne (mélangée à l'affichage).
+const TEXTES = [
+
+// ───────── temps du passé ─────────
+["Quand il ### au bureau, tout le monde ### déjà parti. Il ### donc rentré chez lui sans rien dire.",
+ [["est arrivé","arrivait","a arrivé","arrive"],
+  ["était","avait","est","a été"],
+  ["est","a","était","s'est"]],
+ "When he arrived at the office, everyone had already left. So he went back home without saying anything."],
+
+["Je ### cette ville depuis dix ans quand j'ai décidé de partir. Je ### tout : les rues, les odeurs, les habitudes. Aujourd'hui, tout ça me ###.",
+ [["connaissais","connais","ai connu","connaîtrai"],
+  ["en aimais","l'aimais","y aimais","aimais-en"],
+  ["manque","manque de","est manqué","manques"]],
+ "I had known that city for ten years when I decided to leave. I loved everything about it: the streets, the smells, the habits. Today I miss all that."],
+
+["Hier soir, pendant que nous ###, le téléphone ### trois fois. Personne ### a répondu.",
+ [["dînions","avons dîné","dînons","dînerons"],
+  ["a sonné","sonnait","sonne","est sonné"],
+  ["n'y","n'en","ne lui","ne l'"]],
+ "Last night, while we were having dinner, the phone rang three times. Nobody answered it."],
+
+["Elle m'a dit qu'elle ### le lendemain. En fait, elle ### jamais venue. Je ### attendu pour rien.",
+ [["viendrait","viendra","vient","serait venue"],
+  ["n'est","n'a","n'était","ne s'est"],
+  ["ai","suis","avais","étais"]],
+ "She told me she would come the next day. In fact, she never came. I waited for nothing."],
+
+["Dès que j'### fini mon rapport, je te l'enverrai. Si tu ### le temps, tu me ### ton avis.",
+ [["aurai","ai","aurais","aie"],
+  ["as","aurais","aies","auras"],
+  ["donneras","donnerais","donnes","donnerait"]],
+ "As soon as I have finished my report, I'll send it to you. If you have time, you'll give me your opinion."],
+
+["Il ### plu toute la nuit, donc la route ### impraticable. Nous ### dû faire demi-tour.",
+ [["avait","était","a","avais"],
+  ["était devenue","est devenue","devenait","avait devenu"],
+  ["avons","sommes","avions","étions"]],
+ "It had rained all night, so the road had become impassable. We had to turn back."],
+
+["Quand je l'ai rencontré, il ### de rentrer de Tokyo. Il ### encore sous le choc du décalage horaire et ne ### qu'à dormir.",
+ [["venait","vient","est venu","viendra"],
+  ["était","avait","est","a été"],
+  ["pensait","pense","pensera","penserait"]],
+ "When I met him, he had just come back from Tokyo. He was still jet-lagged and all he could think about was sleeping."],
+
+["Je ne savais pas que tu ### déjà ce livre. Si tu me ### prévenu, je ne te ### pas offert.",
+ [["avais lu","as lu","lisais","avais lire"],
+  ["avais","as","aurais","avait"],
+  ["l'aurais","l'aurai","l'avais","en aurais"]],
+ "I didn't know you had already read that book. If you had warned me, I wouldn't have given it to you."],
+
+// ───────── subjonctif ─────────
+["Il faut que tu ### ce qu'il t'a dit. Je doute qu'il ### sincère, mais il vaut mieux que tu ### prudent.",
+ [["saches","sais","saurais","sauras"],
+  ["soit","est","serait","sera"],
+  ["restes","reste","resteras","resterais"]],
+ "You need to know what he told you. I doubt he is sincere, but it's better that you stay cautious."],
+
+["Bien qu'elle ### fatiguée, elle a tenu jusqu'au bout. Je ne crois pas qu'un autre ### pu le faire. Il faudra qu'on la ###.",
+ [["soit","est","était","serait"],
+  ["ait","a","aurait","avait"],
+  ["remercie","remercier","remerciera","remercions"]],
+ "Although she was tired, she held on to the end. I don't think anyone else could have done it. We'll have to thank her."],
+
+["Je reste jusqu'à ce qu'il ###. Non pas que ça me ###, mais j'ai promis que je ### là.",
+ [["revienne","revient","reviendra","reviendrait"],
+  ["plaise","plaît","plairait","plaira"],
+  ["serais","suis","sois","serai"]],
+ "I'm staying until he comes back. Not that I enjoy it, but I promised I would be there."],
+
+["C'est le meilleur film que j'### vu cette année. Je cherche quelqu'un qui ### m'expliquer la fin. Que tu ### d'accord ou non, c'est un chef-d'œuvre.",
+ [["aie","ai","avais","aurai"],
+  ["puisse","peut","pourra","pourrait"],
+  ["sois","es","seras","étais"]],
+ "It's the best film I've seen this year. I'm looking for someone who can explain the ending to me. Whether you agree or not, it's a masterpiece."],
+
+["Je t'écris avant que tu ne ###. J'aimerais que tu ### un message à Paul et que tu lui ### de m'appeler.",
+ [["partes","pars","partiras","partais"],
+  ["laisses","laisse","laisseras","laisserais"],
+  ["dises","dis","diras","disais"]],
+ "I'm writing to you before you leave. I'd like you to leave a message for Paul and to tell him to call me."],
+
+// ───────── conditionnel / hypothèse ─────────
+["Si j'### su, je ne ### rien dit. Mais maintenant, il est trop tard pour ### revenir.",
+ [["avais","aurais","ai","avais eu"],
+  ["lui aurais","lui aurai","l'aurais","en aurais"],
+  ["y","en","le","lui"]],
+ "If I had known, I wouldn't have said anything to him. But now it's too late to go back on it."],
+
+["À ta place, je ### le contrat avant de signer. Si c'### moi, je ### même un avocat.",
+ [["relirais","relis","relirai","relise"],
+  ["était","est","aurait été","soit"],
+  ["prendrais","prends","prendrai","prenne"]],
+ "In your place, I would reread the contract before signing. If it were me, I would even hire a lawyer."],
+
+["Il ### arriver que le train ### du retard ; dans ce cas-là, préviens-moi et je ### chercher.",
+ [["peut","peux","pourra","puisse"],
+  ["ait","a","aura","avait"],
+  ["viendrai te","viendrai","te viendrai","viens te"]],
+ "It can happen that the train is late; in that case, let me know and I'll come and pick you up."],
+
+["Quand bien même il ### raison, sa façon de le dire ### inacceptable. Il ### mieux fait de se taire.",
+ [["aurait","a","ait","avait"],
+  ["reste","restera","resterait","restait"],
+  ["aurait","a","avait","serait"]],
+ "Even if he were right, the way he said it remains unacceptable. He would have done better to keep quiet."],
+
+// ───────── pronoms : en / y / le / lui / leur ─────────
+["— Tu as parlé du projet à tes collègues ? — Oui, je ### ai parlé hier. Ils ### ont discuté toute la matinée et ils ### reparleront demain.",
+ [["leur","les","leurs","lui"],
+  ["en","y","le","s'en"],
+  ["en","y","le","leur"]],
+ "— Did you talk about the project to your colleagues? — Yes, I talked to them about it yesterday. They discussed it all morning and they'll talk about it again tomorrow."],
+
+["Ce dossier, je ### m'occupe depuis lundi. J'### ai déjà tiré deux conclusions, mais je ne ### suis pas encore venu à bout.",
+ [["m'en","m'y","me le","le"],
+  ["en","y","le","lui"],
+  ["en","y","le","m'en"]],
+ "I've been handling this file since Monday. I've already drawn two conclusions from it, but I haven't got to the end of it yet."],
+
+["— Tu penses à l'anniversaire de Marie ? — Oui, j'### pense. Je ### ai acheté un cadeau et je vais ### offrir ce soir.",
+ [["y","en","le","lui"],
+  ["lui","l'","leur","y"],
+  ["le lui","lui le","l'y","le leur"]],
+ "— Are you thinking about Marie's birthday? — Yes, I'm thinking about it. I bought her a present and I'm going to give it to her tonight."],
+
+["Des erreurs, il ### a fait beaucoup, mais il ### a tiré des leçons. Aujourd'hui, personne ne ### reproche plus rien.",
+ [["en","y","les","l'"],
+  ["en","y","les","leur"],
+  ["lui","le","l'","y"]],
+ "He made a lot of mistakes, but he learned lessons from them. Today nobody blames him for anything anymore."],
+
+["Je ne ### fais pas confiance : il ### a trop menti. Si tu ### écoutes, tu le regretteras.",
+ [["lui","le","l'","y"],
+  ["m'","me l'","me","m'en"],
+  ["l'","lui","y","en"]],
+ "I don't trust him: he has lied to me too much. If you listen to him, you'll regret it."],
+
+["Ces documents, il faut que tu ### envoies au service juridique. Envoie-###-leur aujourd'hui, sinon ils ### voudront à toute l'équipe.",
+ [["les","leur","en","y"],
+  ["les","leur","en","y"],
+  ["en","y","leur","le"]],
+ "You have to send these documents to the legal department. Send them to them today, otherwise they'll hold it against the whole team."],
+
+// ───────── verbes + préposition ─────────
+["Il a fini ### admettre qu'il s'était trompé. Il a renoncé ### se justifier et il a décidé ### recommencer de zéro.",
+ [["par","de","à","pour"],
+  ["à","de","par","pour"],
+  ["de","à","par","pour"]],
+ "He ended up admitting he had been wrong. He gave up justifying himself and decided to start again from scratch."],
+
+["Je me souviens très bien ### cette soirée. Nous avons parlé ### tout, et tu t'es moqué ### mon accent.",
+ [["de","à","sur","par"],
+  ["de","sur","à","par"],
+  ["de","sur","à","contre"]],
+ "I remember that evening very well. We talked about everything, and you made fun of my accent."],
+
+["Elle s'attendait ### une promotion, mais on lui a demandé ### patienter. Elle s'est plainte ### son responsable.",
+ [["à","de","pour","sur"],
+  ["de","à","pour","par"],
+  ["à","de","sur","contre"]],
+ "She was expecting a promotion, but she was asked to wait. She complained to her manager."],
+
+["Il s'agit ### un malentendu. Nous tenons ### clarifier la situation et nous comptons ### toi pour transmettre le message.",
+ [["d'","de","à","pour"],
+  ["à","de","par","pour"],
+  ["sur","à","de","avec"]],
+ "It's a misunderstanding. We're keen to clarify the situation and we're counting on you to pass the message on."],
+
+["Ce poste manque ### reconnaissance. J'ai réussi ### m'y faire, mais je rêve ### autre chose.",
+ [["de","à","en","par"],
+  ["à","de","par","pour"],
+  ["d'","à","en","pour"]],
+ "This job lacks recognition. I managed to get used to it, but I dream of something else."],
+
+["Je t'en veux ### m'avoir menti. Tu as profité ### ma confiance et tu as abusé ### ma patience.",
+ [["de","à","pour","par"],
+  ["de","à","sur","par"],
+  ["de","à","sur","contre"]],
+ "I'm angry at you for lying to me. You took advantage of my trust and you abused my patience."],
+
+// ───────── accord du participe passé ─────────
+["Les lettres que j'ai ### hier sont ### ce matin. Les voisins ### ont ouvertes par erreur.",
+ [["envoyées","envoyé","envoyés","envoyée"],
+  ["arrivées","arrivé","arrivés","arrivée"],
+  ["les","leur","en","y"]],
+ "The letters I sent yesterday arrived this morning. The neighbours opened them by mistake."],
+
+["Elle s'est ### la main en cuisinant. Les brûlures qu'elle s'est ### étaient légères, mais elle s'est quand même ### à l'hôpital.",
+ [["brûlé","brûlée","brûlés","brûlées"],
+  ["faites","fait","faite","faits"],
+  ["rendue","rendu","rendus","rendues"]],
+ "She burned her hand while cooking. The burns she gave herself were minor, but she still went to the hospital."],
+
+["Combien de temps as-tu ### à ce dossier ? Les heures que tu y as ### n'ont servi à rien : le client s'est ###.",
+ [["passé","passés","passée","passées"],
+  ["passées","passé","passés","passée"],
+  ["désisté","désistée","désistés","désisté de"]],
+ "How long did you spend on this file? The hours you spent on it were useless: the client withdrew."],
+
+// ───────── discours indirect ─────────
+["Il m'a demandé si je ### libre le lendemain. J'ai répondu que je ### le rappeler dès que je ### mon emploi du temps.",
+ [["serais","suis","serai","sois"],
+  ["allais","vais","irai","aille"],
+  ["connaîtrais","connais","connaîtrai","connaisse"]],
+ "He asked me whether I'd be free the next day. I replied that I'd call him back as soon as I knew my schedule."],
+
+["Elle a dit qu'elle ### fini la veille et qu'elle ### se reposer. Elle a ajouté qu'elle ### plus tard.",
+ [["avait","a","avais","aurait"],
+  ["voulait","veut","voudra","veuille"],
+  ["repasserait","repassera","repasse","repasserais"]],
+ "She said she had finished the day before and that she wanted to rest. She added that she'd come back later."],
+
+// ───────── expressions / registre ─────────
+["Ça ### de soi qu'il faut relire son travail. Autrement dit, mieux ### deux fois qu'une. Sinon, on ### à la catastrophe.",
+ [["va","vient","fait","tient"],
+  ["vaut","vaux","veut","vient"],
+  ["court","marche","part","passe"]],
+ "It goes without saying that you have to proofread your work. In other words, better safe than sorry. Otherwise, you're heading for disaster."],
+
+["Il a pris la mouche pour ### de chose. Du coup, on a dû ### les pieds dans le plat pour tout remettre à plat, et ça a jeté ### froid.",
+ [["peu","petit","moins","rien"],
+  ["mettre","prendre","faire","poser"],
+  ["un","le","du","de"]],
+ "He took offence over next to nothing. So we had to come straight out with it to clear everything up, and it cast a chill."],
+
+["Je n'### pas pour habitude de me plaindre, mais là, la coupe ### pleine. J'ai décidé de ### mettre un terme.",
+ [["ai","suis","avais","aie"],
+  ["est","a","était","fait"],
+  ["y","en","le","lui"]],
+ "I don't usually complain, but this time I've had enough. I decided to put an end to it."],
+
+["Elle a mis les bouchées ### pour finir à temps. Résultat : elle a rendu son mémoire ### avance et elle ### est sortie haut la main.",
+ [["doubles","double","doublées","doublé"],
+  ["en","à","d'","dans l'"],
+  ["s'en","s'y","se le","en"]],
+ "She pulled out all the stops to finish on time. The result: she handed in her dissertation early and came out of it with flying colours."],
+
+// ───────── connecteurs logiques ─────────
+["Il n'a pas été retenu, ### son expérience. ###, le jury a préféré un profil plus technique. ###, il a été rappelé un mois plus tard.",
+ [["malgré","malgré que","bien que","même"],
+  ["En effet","En effet que","Par ailleurs que","Du coup que"],
+  ["Cela dit","Cela dit que","Pourtant que","Malgré"]],
+ "He wasn't selected, despite his experience. Indeed, the panel preferred a more technical profile. That said, he was called back a month later."],
+
+["### il pleuve, nous partirons. ### nous avons réservé, il n'y a plus de retour en arrière possible. ###, le temps devrait s'améliorer.",
+ [["Bien qu'","Malgré qu'","Même qu'","Quoique qu'"],
+  ["Puisque","Pourtant","Afin que","Tandis"],
+  ["D'ailleurs","D'ailleurs que","Par contre que","Quand même que"]],
+ "Even if it rains, we'll leave. Since we've booked, there's no going back. Besides, the weather should improve."],
+
+["Le projet a été validé, ### réserve des remarques du comité. ### on nous accorde un délai, nous pourrons le livrer. ###, nous serons obligés de revoir le périmètre.",
+ [["sous","sur","dans","en"],
+  ["Pour peu qu'","Pour peu que","Pour peu","À peine qu'"],
+  ["Dans le cas contraire","Au contraire de","Par contraire","À contraire"]],
+ "The project has been approved, subject to the committee's reservations. If we're granted an extension, we'll be able to deliver it. Otherwise, we'll have to review the scope."],
+
+// ───────── vie quotidienne / travail ─────────
+["J'ai pris rendez-vous ### le médecin pour jeudi. Je ### ai expliqué mes symptômes au téléphone, mais il veut ### voir.",
+ [["chez","à","au","avec le"],
+  ["lui","le","l'","y"],
+  ["me","m'en","me le","moi"]],
+ "I made an appointment with the doctor for Thursday. I explained my symptoms to him on the phone, but he wants to see me."],
+
+["Mon loyer ### augmenté de dix pour cent. Je ### suis plaint au propriétaire, qui m'a répondu qu'il ne ### rien y faire.",
+ [["a","est","avait","s'est"],
+  ["me","m'en","m'y","me le"],
+  ["pouvait","peut","pourra","puisse"]],
+ "My rent went up by ten per cent. I complained to the landlord, who replied that he couldn't do anything about it."],
+
+["Le train ### supprimé sans préavis. Les voyageurs ### sont vu rembourser, mais personne ne ### a prévenus à temps.",
+ [["a été","était","est","a"],
+  ["se","s'en","s'y","leur"],
+  ["les","leur","en","y"]],
+ "The train was cancelled without notice. The passengers were refunded, but nobody warned them in time."],
+
+["Il travaille ### une start-up ### trois ans. ### le mois dernier, il dirige toute l'équipe technique.",
+ [["dans","à","en","sur"],
+  ["depuis","pendant","pour","il y a"],
+  ["Depuis","Dès","Pendant","Il y a"]],
+ "He's been working in a start-up for three years. Since last month, he's been running the whole technical team."],
+
+["J'### ai assez de ces réunions qui ne ### à rien. La prochaine fois, je ### ferai excuser.",
+ [["en","y","le","m'en"],
+  ["mènent","amènent","emmènent","ramènent"],
+  ["me","m'en","me le","m'y"]],
+ "I've had enough of these meetings that lead nowhere. Next time, I'll make my excuses."],
+
+["Si tu ### à ce poste, tâche de ### renseigner sur l'entreprise. On ne ### improvise pas dans ce genre d'entretien.",
+ [["postules","postule","postuleras","postulerais"],
+  ["te","t'en","te le","toi"],
+  ["s'","se l'","s'en","y"]],
+ "If you apply for this job, make sure you find out about the company. You don't improvise in that kind of interview."],
+
+["Elle ### a mis du temps, mais elle ### est arrivée. Ça ### valait la peine.",
+ [["y","en","le","s'y"],
+  ["y","en","le","s'en"],
+  ["en","y","le","s'en"]],
+ "It took her a while, but she got there. It was worth it."],
+
+// ───────── nuances lexicales ─────────
+["Je n'ai pas eu le temps de ### une décision. J'ai préféré ### l'avis de l'équipe avant de ### parti.",
+ [["prendre","faire","porter","donner"],
+  ["demander","poser","questionner","interroger de"],
+  ["prendre","faire","donner","mettre"]],
+ "I didn't have time to make a decision. I preferred to ask the team's opinion before taking sides."],
+
+["Il faut ### attention : cette clause peut vous ### des ennuis. Mieux vaut ### un conseil à un juriste.",
+ [["faire","prendre","porter","mettre"],
+  ["causer","faire de","porter","donner de"],
+  ["demander","poser","prendre","faire"]],
+ "You have to be careful: this clause can cause you trouble. It's better to ask a lawyer for advice."],
+
+["Ce raisonnement ne ### pas debout. Tu ### des choses qui n'ont rien à voir et tu ### des conclusions hâtives.",
+ [["tient","prend","fait","reste"],
+  ["rapproches","approches","proches","apportes"],
+  ["tires","prends","fais","portes"]],
+ "This reasoning doesn't hold up. You're bringing together things that have nothing to do with each other and you're drawing hasty conclusions."],
+
+["Elle a su ### parti de la situation. Au lieu de ### les bras, elle a ### les choses en main.",
+ [["tirer","prendre","faire","porter"],
+  ["baisser","descendre","tomber","abaisser"],
+  ["pris","fait","mis","porté"]],
+ "She knew how to make the best of the situation. Instead of giving up, she took things in hand."],
+
+["Son discours a ### un vrai débat. Certains ### en doute ses chiffres, d'autres ### ont pris la défense.",
+ [["suscité","soulevé de","amené de","fait de"],
+  ["ont mis","ont pris","ont fait","ont porté"],
+  ["en","y","les","leur"]],
+ "His speech sparked a real debate. Some questioned his figures, others came to its defence."],
+
+// ───────── négation / restriction ─────────
+["Je n'ai vu ###. Il ne restait ### que deux ou trois personnes, et ### ne voulait parler.",
+ [["personne","quelqu'un","rien","aucun"],
+  ["plus","pas","jamais","rien"],
+  ["aucune","personne","nulle","aucun"]],
+ "I saw nobody. There were only two or three people left, and none of them wanted to talk."],
+
+["Il ne fait ### se plaindre. Non seulement il ne propose rien, ### il décourage les autres. Je ne ### supporte plus.",
+ [["que","qu'à","que de","rien que"],
+  ["mais en plus","mais aussi que","et en plus que","mais que"],
+  ["le","lui","en","y"]],
+ "He does nothing but complain. Not only does he propose nothing, but on top of that he discourages the others. I can't stand him anymore."],
+
+["Je ### ai rien contre lui, ### au contraire. Mais je ne ### fie pas à son jugement.",
+ [["n'","ne","n'en","n'y"],
+  ["bien","très","tout","beaucoup"],
+  ["me","m'en","me le","m'y"]],
+ "I have nothing against him, quite the opposite. But I don't trust his judgement."],
+
+// ───────── passif / impersonnel / causatif ─────────
+["Cette décision ### prise sans nous. On nous ### mis devant le fait accompli, et il a fallu ### faire.",
+ [["a été","était","est","a"],
+  ["a","est","avait","était"],
+  ["s'y","s'en","se le","y"]],
+ "This decision was made without us. We were presented with a fait accompli, and we had to put up with it."],
+
+["Il ### fait construire une maison. Les travaux ### durer deux ans ; il ### a laissé faire sans jamais venir sur place.",
+ [["s'est","s'était","a","est"],
+  ["ont dû","ont dus","ont du","avaient du"],
+  ["les","leur","en","y"]],
+ "He had a house built for himself. The work must have lasted two years; he let them get on with it without ever coming to the site."],
+
+["Il ### que le dossier soit complet avant vendredi. Il ### donc que chacun ### sa partie.",
+ [["faut","faudra de","est faut","fait"],
+  ["convient","convienne","convient de ce","faut de"],
+  ["rende","rend","rendra","rendrait"]],
+ "The file needs to be complete before Friday. So everyone should hand in their part."],
+
+// ───────── registres / politesse ─────────
+["Je ### permets de vous relancer au sujet de ma candidature. ### vous remerciant par avance, je reste ### votre disposition.",
+ [["me","m'en","me le","vous"],
+  ["En","Tout en","Pour","Par"],
+  ["à","en","sur","pour"]],
+ "I am taking the liberty of following up about my application. Thanking you in advance, I remain at your disposal."],
+
+["Auriez-vous l'### de me confirmer l'horaire ? Je vous ### gré de me répondre avant lundi, ### de pouvoir organiser mon déplacement.",
+ [["amabilité","amabilité de","aimable","amical"],
+  ["saurais","saurai","sais","serais"],
+  ["afin","afin que","pour que","de façon"]],
+ "Would you be so kind as to confirm the time? I would be grateful if you replied before Monday, so that I can organise my trip."],
+
+["Je ### de bien vouloir m'excuser pour ce contretemps, ### à un imprévu. Je ### tiens à votre disposition pour en reparler.",
+ [["vous prie","vous prier","prie vous","te prie"],
+  ["dû","du","dûe","due"],
+  ["me","m'en","vous","me le"]],
+ "Please accept my apologies for this setback, which was due to something unexpected. I remain at your disposal to discuss it further."],
+
+// ───────── opinion / débat ─────────
+["Je ### que ce raisonnement est biaisé. ### moi, il manque une variable essentielle. ### dire que la conclusion est fausse.",
+ [["trouve","trouve que de","me trouve","trouve de"],
+  ["Selon","D'après de","Suivant à","Pour que"],
+  ["Autant","Tant","Aussi bien de","Si bien"]],
+ "I find this reasoning biased. In my view, an essential variable is missing. Which is to say the conclusion is wrong."],
+
+["Loin de ### à son avis, je ### que la question mérite d'### débattue publiquement.",
+ [["m'opposer","m'opposer de","opposer","s'opposer"],
+  ["estime","estime de","m'estime","estime que de"],
+  ["être","étant","été","est"]],
+ "Far from objecting to his view, I think the question deserves to be debated publicly."],
+
+["### à lui, il reste persuadé d'avoir raison. Je ### doute, mais je ### accorde qu'il a soulevé un point intéressant.",
+ [["Quant","Quand","Tant","Autant"],
+  ["en","y","le","lui"],
+  ["lui","le","l'","y"]],
+ "As for him, he remains convinced he's right. I doubt it, but I grant him that he raised an interesting point."],
+
+["Il ne s'### pas de savoir qui a tort, mais de ### pourquoi on ### est arrivés là.",
+ [["agit","agite","agis","s'agit"],
+  ["comprendre","comprenant","compris","comprendre de"],
+  ["en","y","le","s'en"]],
+ "It's not a question of knowing who's wrong, but of understanding why we got to this point."]
+
+];
+
+/* Découpage partagé : utilisé par le build (contrôle de couverture) et par la page. */
+const MULTI = ["aujourd'hui","quelqu'un","rendez-vous","start-up","demi-tour",
+  "chef-d'œuvre","d'accord","d'ailleurs","d'après","jusqu'au","jusqu'à","peut-être"];
+
+/* Renvoie une liste de morceaux : {w:"mot"} pour un mot, {s:"…"} pour le reste
+   (espaces, ponctuation, traits d'union). Une élision reste collée à son apostrophe :
+   « j'ai » -> « j' » + « ai » ; « préviens-moi » -> « préviens » + « - » + « moi ». */
+function tokenize(str){
+  const out = [], LET = /[A-Za-zÀ-ÖØ-öø-ÿ]/, WORD = /^[A-Za-zÀ-ÖØ-öø-ÿ]+['’]?/;
+  let i = 0, buf = '';
+  const flush = () => { if (buf) { out.push({ s: buf }); buf = ''; } };
+  while (i < str.length) {
+    const rest = str.slice(i);
+    let hit = null;
+    for (const m of MULTI) {
+      const seg = rest.slice(0, m.length);
+      if (seg.toLowerCase().replace(/’/g, "'") === m && !LET.test(rest.charAt(m.length) || '')) { hit = seg; break; }
+    }
+    if (hit) { flush(); out.push({ w: hit }); i += hit.length; continue; }
+    const m = rest.match(WORD);
+    if (m) { flush(); out.push({ w: m[0] }); i += m[0].length; continue; }
+    buf += str.charAt(i); i++;
+  }
+  flush();
+  return out;
+}
+
+/* Clé de recherche dans le lexique. */
+function cle(w){ return w.toLowerCase().replace(/’/g, "'"); }
+
+/* Traduction anglaise de chaque mot des textes. Le build vérifie que la couverture est de 100 %. */
+const LEXIQUE = {
+"a":"has (avoir)","à":"to / at","abaisser":"to lower","abusé":"gone too far (abuser)",
+"accent":"accent","accompli":"accomplished (accomplir)","accorde":"grant / concede (accorder)",
+"acheté":"bought (acheter)","admettre":"to admit","afin":"in order (afin de = so as to)",
+"agis":"act (agir)","agit":"acts (agir) — il s'agit de = it is about","agite":"shakes (agiter)",
+"ai":"have (avoir)","aie":"have (avoir, subjunctive)","aies":"have (avoir, subjunctive)",
+"aille":"go (aller, subjunctive)","ailleurs":"elsewhere","aimable":"kind","aimais":"liked / loved (aimer)",
+"aimerais":"would like (aimer)","ait":"has (avoir, subjunctive)","ajouté":"added (ajouter)",
+"allais":"was going (aller)","amabilité":"kindness","améliorer":"to improve","amené":"brought (amener)",
+"amènent":"bring (amener)","amical":"friendly","année":"year","anniversaire":"birthday","ans":"years",
+"appeler":"to call","apportes":"bring (apporter)","approches":"approach (approcher)","arrière":"back / rear",
+"arrivait":"was arriving / happened (arriver)","arrive":"arrives / happens (arriver)","arrivé":"arrived (arriver)",
+"arrivée":"arrived (f.) / arrival","arrivées":"arrived (f. pl.)","arriver":"to arrive / to happen",
+"arrivés":"arrived (m. pl.)","as":"have (avoir)","assez":"enough","attendait":"was waiting / expected (attendre)",
+"attendu":"waited / expected (attendre)","attention":"attention / care","au":"to the / at the","aucun":"no / none",
+"aucune":"no / none (f.)","augmenté":"increased (augmenter)","aujourd'hui":"today","aura":"will have (avoir)",
+"aurai":"will have (avoir)","aurais":"would have (avoir)","aurait":"would have (avoir)","auras":"will have (avoir)",
+"auriez":"would have (avoir, vous)","aussi":"also / too","autant":"as much / so much","autre":"other",
+"autrement":"otherwise","autres":"others","avaient":"had (avoir)","avais":"had (avoir)","avait":"had (avoir)",
+"avance":"advance (en avance = early)","avant":"before","avec":"with","avions":"had (avoir, nous)",
+"avis":"opinion","avocat":"lawyer","avoir":"to have","avons":"have (avoir, nous)","baisser":"to lower",
+"beaucoup":"a lot / much","biaisé":"biased","bien":"well / indeed",
+"bouchées":"mouthfuls — mettre les bouchées doubles = to redouble one's efforts","bout":"end / tip",
+"bras":"arm(s)","brûlé":"burnt (brûler)","brûlée":"burnt (f.)","brûlées":"burnt (f. pl.)","brûlés":"burnt (m. pl.)",
+"brûlures":"burns","bureau":"office / desk","c'":"this / it (ce)","ça":"that / it","cadeau":"gift",
+"candidature":"application","cas":"case","catastrophe":"disaster","causer":"to cause / to chat","ce":"this / that",
+"cela":"that","cent":"hundred","certains":"some / certain ones","ces":"these / those","cette":"this (f.)",
+"chacun":"each one","chef-d'œuvre":"masterpiece","cherche":"look for (chercher)","chercher":"to look for / to fetch",
+"chez":"at (someone's place)","chiffres":"figures / numbers","choc":"shock","chose":"thing","choses":"things",
+"clarifier":"to clarify","clause":"clause","client":"client / customer","collègues":"colleagues",
+"combien":"how much / how many","comité":"committee","complet":"full / complete",
+"comprenant":"understanding / including (comprendre)","comprendre":"to understand","compris":"understood (comprendre)",
+"comptons":"count / intend (compter)","conclusion":"conclusion","conclusions":"conclusions","confiance":"trust",
+"confirmer":"to confirm","connais":"know (connaître)","connaissais":"knew (connaître)",
+"connaisse":"know (connaître, subjunctive)","connaîtrai":"will know (connaître)","connaîtrais":"would know (connaître)",
+"connu":"known (connaître)","conseil":"advice / council","construire":"to build",
+"contraire":"opposite (au contraire = on the contrary)","contrat":"contract","contre":"against",
+"contretemps":"setback / hitch","convienne":"suits (convenir, subjunctive)","convient":"suits (convenir)",
+"coup":"blow / stroke (du coup = so)","coupe":"cuts (couper)","court":"short / runs (courir)",
+"crois":"believe (croire)","cuisinant":"cooking (cuisiner)","d'":"of / from (de)","d'accord":"in agreement / OK",
+"d'ailleurs":"besides / in fact","d'après":"according to","dans":"in","de":"of / from","débat":"debate",
+"débattue":"debated (débattre)","debout":"standing","décalage":"gap / lag","décidé":"decided (décider)",
+"décision":"decision","décourage":"discourage (décourager)","défense":"defence","déjà":"already",
+"délai":"deadline / time limit","demain":"tomorrow","demandé":"asked (demander)","demander":"to ask",
+"demi-tour":"U-turn — faire demi-tour = to turn back","déplacement":"trip / travel","depuis":"since / for",
+"dernier":"last","des":"some / of the","dès":"from / as soon as","descendre":"to go down",
+"désisté":"withdrew (se désister)","désistée":"withdrew (f.)","désistés":"withdrew (pl.)","deux":"two",
+"devant":"in front of","devenait":"was becoming (devenir)","devenu":"become (devenir)","devenue":"become (f.)",
+"devrait":"should (devoir)","dîné":"dined (dîner)","dînerons":"will dine (dîner)","dînions":"were dining (dîner)",
+"dînons":"dine (dîner)","diras":"will say (dire)","dire":"to say","dirige":"runs / leads (diriger)",
+"dis":"say (dire)","disais":"was saying (dire)","discours":"speech","discuté":"discussed (discuter)",
+"dises":"say (dire, subjunctive)","disposition":"disposal (à ta disposition = at your disposal)",
+"dit":"says / said (dire)","dix":"ten","documents":"documents","donc":"so / therefore","donner":"to give",
+"donnerais":"would give (donner)","donnerait":"would give (donner)","donneras":"will give (donner)",
+"donnes":"give (donner)","dormir":"to sleep","dossier":"file / case","double":"double","doublé":"doubled (doubler)",
+"doublées":"doubled (f. pl.)","doubles":"double (pl.)","doute":"doubt","du":"of the / some",
+"dû":"had to / owed (devoir)","due":"due / owed (f.)","dûe":"due / owed (f., old spelling)",
+"durer":"to last","dus":"had to / owed (pl.)","écoutes":"listen (écouter)","écris":"write (écrire)",
+"effet":"effect (en effet = indeed)","elle":"she / her / it","emmènent":"take away (emmener)","emploi":"job / use",
+"en":"of it / some / in","encore":"still / again","ennuis":"trouble","entreprise":"company",
+"entretien":"interview / maintenance","enverrai":"will send (envoyer)","envoie":"send (envoyer)",
+"envoies":"send (envoyer)","envoyé":"sent (envoyer)","envoyée":"sent (f.)","envoyées":"sent (f. pl.)",
+"envoyés":"sent (m. pl.)","équipe":"team","erreur":"mistake","erreurs":"mistakes","es":"are (être)",
+"essentielle":"essential (f.)","est":"is (être)","estime":"consider / esteem (estimer)","et":"and",
+"étaient":"were (être)","étais":"was (être)","était":"was (être)","étant":"being (être)","été":"been / summer",
+"étions":"were (être, nous)","être":"to be","eu":"had (avoir)","excuser":"to excuse","expérience":"experience",
+"expliqué":"explained (expliquer)","expliquer":"to explain","façon":"way (de façon à = so as to)",
+"faire":"to do / to make","fais":"do / make (faire)","fait":"does / done (faire) / fact","faite":"done (f.)",
+"faites":"do (faire, vous) / done (f. pl.)","faits":"facts / done (m. pl.)","fallu":"had to (falloir)",
+"fatiguée":"tired (f.)","faudra":"will be necessary (falloir)","fausse":"false (f.)",
+"faut":"must / is necessary (falloir)","ferai":"will do (faire)","fie":"trust (se fier à)","film":"film",
+"fin":"end","fini":"finished (finir)","finir":"to finish","fois":"time(s)","froid":"cold","genre":"kind / sort",
+"gré":"liking — savoir gré = to be grateful","habitude":"habit","habitudes":"habits","hâtives":"hasty (f. pl.)",
+"haut":"high / top","heures":"hours / o'clock","hier":"yesterday","hôpital":"hospital",
+"horaire":"timetable / schedule","il":"he / it","ils":"they","impraticable":"impassable",
+"imprévu":"unexpected / unforeseen event","improvise":"improvise (improviser)","inacceptable":"unacceptable",
+"intéressant":"interesting","interroger":"to question","irai":"will go (aller)","j'":"I (je)",
+"jamais":"never / ever","je":"I","jeté":"thrown (jeter)","jeudi":"Thursday","jugement":"judgement",
+"juridique":"legal","juriste":"legal expert","jury":"panel / jury","jusqu'à":"until / up to","jusqu'au":"until the",
+"justifier":"to justify","l'":"the / it / him / her","la":"the (f.) / her / it","là":"there",
+"laisse":"let / leave (laisser)","laissé":"let / left (laisser)","laisserais":"would let (laisser)",
+"laisseras":"will let (laisser)","laisses":"let (laisser)","le":"the / it / him","leçons":"lessons","lendemain":"the next day",
+"légères":"light / slight (f. pl.)","les":"the (pl.) / them","lettres":"letters","leur":"their / to them",
+"leurs":"their (pl.)","libre":"free","lieu":"place (au lieu de = instead of)","lire":"to read",
+"lisais":"was reading (lire)","livre":"book / delivers (livrer)","livrer":"to deliver","loin":"far",
+"loyer":"rent","lu":"read (lire, past participle)","lui":"him / her / to him / to her","lundi":"Monday",
+"m'":"me / myself (me)","ma":"my (f.)","main":"hand","maintenant":"now","mais":"but","maison":"house",
+"malentendu":"misunderstanding","malgré":"despite","manque":"lack / miss (manquer)","manqué":"missed (manquer)",
+"manques":"miss (manquer)","marche":"works / walks (marcher)","marie":"marries (marier)","matin":"morning",
+"matinée":"morning","me":"me / to me","médecin":"doctor","meilleur":"better / best","même":"same / even",
+"mémoire":"memory","mènent":"lead (mener)","menti":"lied (mentir)","mérite":"deserves (mériter)","mes":"my (pl.)",
+"message":"message","mettre":"to put","mieux":"better","mis":"put (mettre)","moi":"me",
+"moins":"less (à moins que = unless)","mois":"month","mon":"my","monde":"world — tout le monde = everyone",
+"moqué":"mocked (se moquer = to make fun of)","mouche":"fly — faire mouche = to hit the mark","n'":"not (ne)",
+"ne":"not","non":"no","nous":"we / us","nuit":"night","nulle":"no / none (f.) — nulle part = nowhere",
+"obligés":"obliged (pl.)","occupe":"deal with (s'occuper de)","odeurs":"smells","offert":"offered / given (offrir)",
+"offrir":"to offer / to give","on":"one / we / people","ont":"have (avoir, ils)",
+"opposer":"to oppose — s'opposer à = to object to","organiser":"to organise","ou":"or","oui":"yes",
+"ouvertes":"open (f. pl.)","par":"by / through","parlé":"spoken (parler)","parler":"to speak","pars":"leave (partir)",
+"part":"leaves (partir) / share — quelque part = somewhere","partais":"was leaving (partir)",
+"partes":"leave (partir, subjunctive)","parti":"left (partir)","partie":"part / left (f.)","partir":"to leave",
+"partiras":"will leave (partir)","partirons":"will leave (partir, nous)","pas":"not / step",
+"passe":"pass / happen (passer)","passé":"past / spent (passer)","passée":"spent (f.)","passées":"spent (f. pl.)",
+"passés":"spent (m. pl.)","patience":"patience","patienter":"to wait","paul":"Paul (first name)",
+"peine":"trouble — à peine = hardly ; valoir la peine = to be worth it","pendant":"during",
+"pensait":"thought (penser)","pense":"think (penser)","pensera":"will think (penser)",
+"penserait":"would think (penser)","penses":"think (penser)","périmètre":"scope / perimeter",
+"permets":"allow (permettre)","personne":"nobody / person","personnes":"people","persuadé":"convinced (persuader)",
+"petit":"small","peu":"little / few","peut":"can (pouvoir)","peut-être":"maybe","peux":"can (pouvoir)",
+"pieds":"feet","place":"place / seat","plaindre":"to complain (se plaindre)","plaint":"complains (se plaindre)",
+"plainte":"complaint","plaira":"will please (plaire)","plairait":"would please (plaire)",
+"plaise":"please (plaire, subjunctive)","plaît":"pleases (plaire) — s'il te plaît = please","plat":"dish / flat",
+"pleine":"full (f.)","pleuve":"rain (pleuvoir, subjunctive)","plu":"rained (pleuvoir) / pleased (plaire)",
+"plus":"more / no longer","point":"point / not at all","porté":"carried / worn (porter)",
+"porter":"to carry / to wear — porter plainte = to file a complaint","portes":"doors / carry (porter)",
+"poser":"to put / to ask (poser une question)","possible":"possible","poste":"position / post",
+"postule":"apply (postuler)","postulerais":"would apply (postuler)","postuleras":"will apply (postuler)",
+"postules":"apply (postuler)","pour":"for / in order to","pourquoi":"why","pourra":"will be able (pouvoir)",
+"pourrait":"could (pouvoir)","pourrons":"will be able (pouvoir, nous)","pourtant":"yet / however",
+"pouvait":"could (pouvoir)","pouvoir":"to be able / power","préavis":"notice (period)",
+"préféré":"preferred (préférer)","prend":"takes (prendre)","prendrai":"will take (prendre)",
+"prendrais":"would take (prendre)","prendre":"to take","prends":"take (prendre)",
+"prenne":"take (prendre, subjunctive)","prévenu":"warned (prévenir)","prévenus":"warned (pl.)",
+"préviens":"warn / let me know (prévenir)","prie":"beg (prier) — je t'en prie = you're welcome",
+"prier":"to beg / to pray","pris":"taken (prendre)","prise":"taken (f.)","prochaine":"next (f.)",
+"proches":"close / relatives","profil":"profile","profité":"benefited (profiter)","projet":"project",
+"promis":"promised (promettre)","promotion":"promotion","propose":"suggest (proposer)",
+"propriétaire":"owner / landlord","prudent":"careful","pu":"been able (pouvoir)","publiquement":"publicly",
+"puisque":"since / as","puisse":"can (pouvoir, subjunctive)","qu'":"that / which / than (que)","quand":"when",
+"quant":"as for (quant à)","que":"that / which / than","quelqu'un":"someone","question":"question",
+"questionner":"to question","qui":"who / which","quoique":"although","raison":"reason — avoir raison = to be right",
+"raisonnement":"reasoning","ramènent":"bring back (ramener)","rappelé":"reminded / called back (rappeler)",
+"rappeler":"to remind / to call back","rapport":"report / relation (par rapport à = compared to)",
+"rapproches":"bring closer (rapprocher)","recommencer":"to start again","reconnaissance":"gratitude / recognition",
+"regretteras":"will regret (regretter)","relancer":"to follow up / to chase","relirai":"will reread (relire)",
+"relirais":"would reread (relire)","relire":"to reread","relis":"reread (relire)",
+"relise":"reread (relire, subjunctive)","remarques":"remarks / notice (remarquer)","rembourser":"to repay",
+"remerciant":"thanking (remercier)","remercie":"thank (remercier)","remercier":"to thank",
+"remerciera":"will thank (remercier)","remercions":"thank (remercier, nous)","remettre":"to hand in / to postpone",
+"rencontré":"met (rencontrer)","rend":"makes / gives back (rendre)","rende":"give back (rendre, subjunctive)",
+"rendez-vous":"appointment","rendra":"will make (rendre)","rendrait":"would make (rendre)",
+"rendu":"made / returned (rendre)","rendue":"made (f.)","rendues":"made (f. pl.)","rendus":"made (m. pl.)",
+"renoncé":"given up (renoncer)","renseigner":"to inform — se renseigner = to find out",
+"rentré":"went home (rentrer)","rentrer":"to go home","reparler":"to talk again",
+"reparleront":"will talk again (reparler)","repasse":"come back / iron (repasser)",
+"repassera":"will come back (repasser)","repasserais":"would come back (repasser)",
+"repasserait":"would come back (repasser)","répondre":"to answer","répondu":"answered (répondre)",
+"reposer":"to rest","reproche":"reproach (reprocher)","réserve":"reserve — sous réserve de = subject to",
+"réservé":"reserved (réserver)","responsable":"responsible / manager","restait":"remained (rester)",
+"reste":"stay / remain (rester)","restera":"will stay (rester)","resterais":"would stay (rester)",
+"resterait":"would stay (rester)","resteras":"will stay (rester)","restes":"stay (rester)","résultat":"result",
+"retard":"delay (en retard = late)","retenu":"held back / booked (retenir)","retour":"return","réunions":"meetings",
+"réussi":"succeeded (réussir)","rêve":"dream","revenir":"to come back","reviendra":"will come back (revenir)",
+"reviendrait":"would come back (revenir)","revienne":"come back (revenir, subjunctive)",
+"revient":"comes back (revenir)","revoir":"to see again (au revoir = goodbye)","rien":"nothing","route":"road",
+"rues":"streets","s'":"himself / herself / itself (se)","sa":"his / her (f.)","saches":"know (savoir, subjunctive)",
+"sais":"know (savoir)","sans":"without","saurai":"will know (savoir)","saurais":"would know (savoir)",
+"sauras":"will know (savoir)","savais":"knew (savoir)","savoir":"to know","se":"himself / herself / themselves",
+"selon":"according to","sera":"will be (être)","serai":"will be (être)","serais":"would be (être)",
+"serait":"would be (être)","seras":"will be (être)","serons":"will be (être, nous)","servi":"served (servir)",
+"service":"service / favour","ses":"his / her (pl.)","seulement":"only","si":"if / so","signer":"to sign",
+"sincère":"sincere","sinon":"otherwise","situation":"situation","soi":"oneself","soir":"evening",
+"soirée":"evening","sois":"be (être, subjunctive)","soit":"be (être, subjunctive)","sommes":"are (être, nous)",
+"son":"his / her","sonnait":"was ringing (sonner)","sonne":"rings (sonner)","sonné":"rung (sonner)",
+"sont":"are (être, ils)","sortie":"outing / exit","soulevé":"raised (soulever)","sous":"under",
+"souviens":"remember (se souvenir)","start-up":"start-up","su":"known (savoir)","suis":"am (être) / follow (suivre)",
+"suivant":"following","sujet":"subject (au sujet de = about)","supporte":"stand / bear (supporter)",
+"supprimé":"deleted (supprimer)","sur":"on","suscité":"aroused / caused (susciter)","symptômes":"symptoms",
+"t'":"you / yourself (te)","ta":"your (f.)","tâche":"task / try (tâcher de = to try to)",
+"taire":"to keep quiet (se taire)","tandis":"while (tandis que)","tant":"so much (tant que = as long as)",
+"tard":"late","te":"you / to you","technique":"technical","téléphone":"telephone","temps":"time / weather",
+"tenons":"hold (tenir) — tenir à = to insist on","tenu":"held (tenir)","terme":"term","tes":"your (pl.)",
+"tiens":"hold (tenir) — j'y tiens = I insist on it","tient":"holds (tenir)",
+"tiré":"pulled (tirer) — tirer les leçons = to learn the lessons","tirer":"to pull / to draw","tires":"pull (tirer)",
+"toi":"you","tokyo":"Tokyo","tomber":"to fall","ton":"your","tort":"wrong — avoir tort = to be wrong",
+"tout":"all / everything","toute":"all (f.)","train":"train — en train de = in the middle of",
+"transmettre":"to pass on","travail":"work","travaille":"works (travailler)","travaux":"works / roadworks",
+"très":"very","trois":"three","trompé":"mistaken (se tromper)","trop":"too much","trouve":"find (trouver)",
+"tu":"you","un":"a / one","une":"a (f.) / one","va":"goes (aller)","vais":"am going (aller)",
+"valait":"was worth (valoir)","validé":"approved (valider)","variable":"variable","vaut":"is worth (valoir)",
+"vaux":"am worth (valoir)","veille":"eve / day before","venait":"was coming (venir)","vendredi":"Friday",
+"venir":"to come","venu":"come (venir)","venue":"come (f.)","veuille":"want (vouloir, subjunctive)",
+"veut":"wants (vouloir)","veux":"want (vouloir)","viendra":"will come (venir)","viendrai":"will come (venir)",
+"viendrait":"would come (venir)","viens":"come (venir)","vient":"comes (venir) — vient de = has just",
+"ville":"town / city","voir":"to see","voisins":"neighbours","votre":"your","voudra":"will want (vouloir)",
+"voudront":"will want (vouloir, ils)","voulait":"wanted (vouloir)","vouloir":"to want","vous":"you (plural / formal)",
+"voyageurs":"travellers","vrai":"true","vu":"seen (voir)","y":"there / to it","zéro":"zero"
+};
+
+/* ─── outils ─── */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const CIRC=['①','②','③','④'];
+
+/* Rend une chaîne française mot par mot : chaque mot connu devient survolable. */
+function mots(str){
+  let h='';
+  for(const p of tokenize(str)){
+    if(p.s!==undefined){ h+=esc(p.s); continue; }
+    const g=LEXIQUE[cle(p.w)];
+    h += g ? '<span class="m" tabindex="0" data-g="'+esc(g)+'">'+esc(p.w)+'</span>' : esc(p.w);
+  }
+  return h;
+}
+
+/* ─── infobulle de traduction ─── */
+const tip=document.createElement('div'); tip.id='tip'; document.body.appendChild(tip);
+let tipFor=null, viaTouch=false;
+function showTip(el){
+  tip.textContent=el.dataset.g;
+  tip.classList.add('on');
+  const r=el.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+  let x=r.left+r.width/2-tw/2;
+  x=Math.max(8,Math.min(x,window.innerWidth-tw-8));
+  let y=r.top-th-8;
+  if(y<4) y=r.bottom+8;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+  if(tipFor && tipFor!==el) tipFor.classList.remove('hl');
+  tipFor=el; el.classList.add('hl');
+}
+function hideTip(){
+  tip.classList.remove('on');
+  if(tipFor){ tipFor.classList.remove('hl'); tipFor=null; }
+}
+document.addEventListener('pointerdown',e=>{ viaTouch=(e.pointerType==='touch'); },true);
+document.addEventListener('mouseover',e=>{
+  if(viaTouch) return;
+  const m=e.target.closest&&e.target.closest('.m'); if(m) showTip(m);
+});
+document.addEventListener('mouseout',e=>{
+  if(viaTouch) return;
+  const m=e.target.closest&&e.target.closest('.m'); if(m) hideTip();
+});
+document.addEventListener('click',e=>{
+  const m=e.target.closest&&e.target.closest('.m');
+  if(m) showTip(m); else hideTip();
+});
+document.addEventListener('focusin',e=>{
+  const m=e.target.closest&&e.target.closest('.m'); if(m) showTip(m);
+});
+document.addEventListener('focusout',e=>{
+  const m=e.target.closest&&e.target.closest('.m'); if(m) hideTip();
+});
+window.addEventListener('scroll',hideTip,true);
+window.addEventListener('resize',hideTip);
+
+/* ─── état ─── */
+let order=[], opts=[], ans=[], done=[], cur=0, t0=0, timer=null, NB=0;
+
+function prepare(){
+  order=shuffle(TEXTES.map((_,i)=>i));
+  opts=TEXTES.map(t=>t[1].map(o=>shuffle(o)));
+  ans=TEXTES.map(t=>t[1].map(()=>null));
+  done=TEXTES.map(()=>false);
+  NB=TEXTES.reduce((n,t)=>n+t[1].length,0);
+  cur=0;
+  $('#tot').textContent=TEXTES.length;
+  buildDots();
+}
+
+/* Compte juste / faux / vide sur les seuls textes déjà corrigés. */
+function tally(){
+  let j=0,f=0,v=0,seen=0;
+  for(const ti of order){
+    if(!done[ti]) continue;
+    TEXTES[ti][1].forEach((b,i)=>{
+      seen++;
+      const m=ans[ti][i];
+      if(m===null) v++; else if(m===b[0]) j++; else f++;
+    });
+  }
+  return {j,f,v,seen};
+}
+function noteTexte(ti){
+  let bon=0;
+  TEXTES[ti][1].forEach((b,i)=>{ if(ans[ti][i]===b[0]) bon++; });
+  return bon;
+}
+
+/* ─── chrono ─── */
+function hms(ms){const s=Math.floor(ms/1000);const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0');}
+function startClock(){t0=Date.now();if(timer)clearInterval(timer);timer=setInterval(()=>{$('#chrono').textContent=hms(Date.now()-t0);},1000);$('#chrono').textContent='0:00';}
+
+/* ─── pastilles ─── */
+function buildDots(){
+  const d=$('#dots'); d.innerHTML='';
+  order.forEach((ti,pos)=>{
+    const b=document.createElement('span');
+    b.className='dot'; b.textContent=pos+1;
+    d.appendChild(b);
+  });
+}
+function paintDots(){
+  const kids=$('#dots').children;
+  order.forEach((ti,pos)=>{
+    let c='dot';
+    if(done[ti]){
+      const bon=noteTexte(ti), n=TEXTES[ti][1].length;
+      c+=bon===n?' full':bon===0?' zero':' part';
+    }
+    if(pos===cur) c+=' now';
+    kids[pos].className=c;
+  });
+}
+
+/* ─── bloc de correction d'un texte ─── */
+function blocCorrection(ti,pos){
+  const t=TEXTES[ti], parts=t[0].split('###');
+  let bon=0, html='<p>';
+  parts.forEach((p,i)=>{
+    html+=mots(p);
+    if(i<parts.length-1){
+      const good=t[1][i][0], mine=ans[ti][i];
+      html+='<span class="good">'+mots(good)+'</span>';
+      if(mine===null) html+='<span class="yours">(vide)</span>';
+      else if(mine===good) bon++;
+      else html+='<span class="yours">'+esc(mine)+'</span>';
+    }
+  });
+  html+='</p>';
+  const n=t[1].length;
+  const d=document.createElement('div');
+  d.className='corr';
+  d.dataset.ok=(bon===n)?'1':'0';
+  d.innerHTML='<div class="hd"><span>Texte '+(pos+1)+'</span>'
+    +'<span class="sc '+(bon===n?'ok':'ko')+'">'+bon+' / '+n+'</span></div>'
+    +html+'<p class="en">'+esc(t[2])+'</p>';
+  return d;
+}
+
+/* ─── affichage du texte courant ─── */
+function paint(){
+  hideTip();
+  const ti=order[cur], t=TEXTES[ti], fini=done[ti];
+  const parts=t[0].split('###');
+
+  /* le texte lui-même */
+  let html='';
+  parts.forEach((p,i)=>{
+    html+=mots(p);
+    if(i<parts.length-1){
+      const v=ans[ti][i], good=t[1][i][0];
+      if(fini){
+        html+='<span class="good">'+mots(good)+'</span>';
+        if(v===null) html+='<span class="yours">(vide)</span>';
+        else if(v!==good) html+='<span class="yours">'+esc(v)+'</span>';
+      }else{
+        html+='<span class="blank'+(v!==null?' done':'')+'" id="bl'+i+'">'
+            + (v!==null ? mots(v) : '<span class="n">'+CIRC[i]+'</span>?')
+            + '</span>';
+      }
+    }
+  });
+  $('#texte').innerHTML=html;
+
+  /* les propositions */
+  const box=$('#choix'); box.innerHTML='';
+  t[1].forEach((blk,bi)=>{
+    const good=blk[0], mine=ans[ti][bi];
+    const g=document.createElement('div'); g.className='grp';
+    const l=document.createElement('div'); l.className='lbl';
+    l.textContent='Trou '+CIRC[bi];
+    g.appendChild(l);
+    const o=document.createElement('div'); o.className='opts';
+    opts[ti][bi].forEach(w=>{
+      const b=document.createElement('button');
+      let c='opt';
+      if(fini){
+        if(w===good) c+=' wasgood';
+        else if(w===mine) c+=' wasbad';
+      }else if(mine===w) c+=' sel';
+      b.className=c; b.textContent=w; b.disabled=fini;
+      if(!fini) b.onclick=()=>{ ans[ti][bi]=(ans[ti][bi]===w?null:w); paint(); };
+      o.appendChild(b);
+    });
+    g.appendChild(o); box.appendChild(g);
+  });
+
+  /* le retour immédiat */
+  const fb=$('#fbbox'); fb.innerHTML='';
+  if(fini){
+    const bon=noteTexte(ti), n=t[1].length;
+    const d=document.createElement('div');
+    d.className='fb '+(bon===n?'ok':'ko');
+    d.innerHTML='<span>'+(bon===n?'Parfait — les trois sont justes.'
+                 :bon===0?'Aucun juste sur ce texte. Regarde le vert.'
+                 :'Regarde le vert : c\'était la bonne réponse.')+'</span>'
+               +'<span class="pts">'+bon+' / '+n+'</span>';
+    fb.appendChild(d);
+    const en=document.createElement('p');
+    en.className='en'; en.style.marginTop='12px'; en.textContent=t[2];
+    fb.appendChild(en);
+  }
+
+  /* barre haute et boutons */
+  const s=tally();
+  const nbDone=order.filter(x=>done[x]).length;
+  $('#num').textContent=cur+1;
+  $('#cnt').textContent=s.j;
+  $('#seen').textContent=s.seen;
+  $('#fill').style.width=(nbDone/order.length*100)+'%';
+
+  const tousRemplis=ans[ti].every(v=>v!==null);
+  const dernier=(cur===order.length-1);
+  $('#act').textContent = fini ? (dernier?'Voir le bilan':'Texte suivant →') : 'Vérifier';
+  $('#act').disabled = !fini && !tousRemplis;
+  $('#skip').classList.toggle('hidden', fini);
+  $('#hint').textContent = fini
+    ? 'Passe sur un mot pour sa traduction anglaise.'
+    : (tousRemplis ? 'Passe sur un mot pour sa traduction — puis vérifie.'
+                   : 'Choisis les trois. Passe sur un mot pour sa traduction anglaise.');
+  paintDots();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+
+/* ─── bilan final ─── */
+function finish(){
+  hideTip();
+  if(timer){clearInterval(timer);timer=null;}
+  const dur=Date.now()-t0;
+  let juste=0, faux=0, vide=0;
+  const box=$('#corr'); box.innerHTML='';
+
+  order.forEach((ti,pos)=>{
+    TEXTES[ti][1].forEach((b,i)=>{
+      const m=done[ti]?ans[ti][i]:null;
+      if(m===null) vide++; else if(m===b[0]) juste++; else faux++;
+    });
+    if(!done[ti]) ans[ti]=ans[ti].map(()=>null);
+    box.appendChild(blocCorrection(ti,pos));
+  });
+
+  const pct=Math.round(juste/NB*100);
+  $('#pts').textContent=juste;
+  $('#pct').textContent=pct+' % — '+(Math.round(juste/NB*200)/10)+' / 20';
+  $('#mention').textContent=
+     pct>=90?'Excellent — niveau C1':
+     pct>=80?'Très bien — solide B2':
+     pct>=70?'Bien — B2 en cours':
+     pct>=55?'Correct — B1/B2':
+     pct>=40?'À consolider — B1':'À retravailler';
+  $('#sJuste').textContent=juste;
+  $('#sFaux').textContent=faux;
+  $('#sVide').textContent=vide;
+  $('#sTemps').textContent=hms(dur);
+  $('#test').classList.add('hidden');
+  $('#fin').classList.remove('hidden');
+  applyFilter();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function applyFilter(){
+  const only=$('#onlyBad').checked;
+  [...$('#corr').children].forEach(d=>{
+    d.classList.toggle('hidden', only && d.dataset.ok==='1');
+  });
+}
+
+/* ─── câblage ─── */
+function demarrer(){
+  prepare();
+  $('#intro').classList.add('hidden');
+  $('#fin').classList.add('hidden');
+  $('#test').classList.remove('hidden');
+  startClock(); paint();
+}
+$('#go').onclick=demarrer;
+$('#act').onclick=()=>{
+  const ti=order[cur];
+  if(!done[ti]){ done[ti]=true; paint(); return; }
+  if(cur<order.length-1){ cur++; paint(); } else { finish(); }
+};
+$('#skip').onclick=()=>{ done[order[cur]]=true; paint(); };
+$('#end').onclick=()=>{
+  const reste=order.filter(x=>!done[x]).length;
+  if(reste>0 && !confirm('Il reste '+reste+' texte(s) non corrigé(s). Voir le bilan quand même ?'))return;
+  finish();
+};
+$('#onlyBad').onchange=applyFilter;
+$('#again').onclick=()=>{ $('#onlyBad').checked=false; demarrer(); };
+document.addEventListener('keydown',e=>{
+  if($('#test').classList.contains('hidden'))return;
+  if(e.key==='Enter' && !$('#act').disabled){ e.preventDefault(); $('#act').click(); }
+  if(e.key==='Escape') hideTip();
+});
+</script>
+</body>
+</html>
