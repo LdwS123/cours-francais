@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Écoute et répète</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--mut:#6b665e;--card:#fff;--bd:#e4ded3;--ac:#2f5bd8;--ok:#1f8a4c;--ko:#c0392b;--okbg:#e6f5ec;--kobg:#fbe9e6}
+@media (prefers-color-scheme:dark){:root{--bg:#16150f;--fg:#f1eee7;--mut:#a39d90;--card:#201f18;--bd:#38352b;--ac:#7c9bff;--ok:#5fd092;--ko:#ff8b7d;--okbg:#17301f;--kobg:#35201c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}h1{font-size:22px;margin:8px 0 2px}.sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;font-size:15px;color:var(--mut);margin-bottom:8px}
+video{width:100%;border-radius:10px;background:#000;max-height:240px;display:block}
+.row{display:flex;gap:8px;margin:10px 0}.row>*{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:12px;padding:12px 14px}
+button:hover:not(:disabled){border-color:var(--ac)}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+button.rec{background:var(--ko);border-color:var(--ko);color:#fff}
+.sent{font-size:20px;font-weight:600;margin:12px 0;line-height:1.7}
+.w.ok{color:var(--ok)}.w.ko{color:var(--ko);text-decoration:underline wavy}
+.fb{padding:12px;border-radius:10px;margin-top:10px}.fb.ok{background:var(--okbg)}.fb.ko{background:var(--kobg)}
+.en{color:var(--mut);margin-top:4px}.heard{font-size:15px;color:var(--mut);margin-top:6px}
+.big{font-size:40px;font-weight:700;text-align:center;margin:10px 0}.credit{font-size:13px;color:var(--mut)}.hide{display:none}
+</style></head><body><main>
+<h1>Écoute et répète</h1>
+<p class="sub">Écoute un vrai Français, puis répète la phrase à voix haute. Le jeu vérifie ce qu’il entend. Les mots mal compris sont soulignés en rouge.</p>
+<div id="start" class="card"><p>10 phrases. Utilise Chrome ou Safari et autorise le micro. L’ordre change à chaque partie.</p><button class="pri" id="go" style="width:100%">Commencer</button></div>
+<div id="game" class="card hide">
+<div class="top"><span id="n"></span><span id="sc"></span></div>
+<video id="v" controls playsinline preload="auto"></video>
+<div class="row"><button id="again">🔁 Réécouter</button><button id="slow">🐢 Plus lent</button></div>
+<div id="sent" class="sent"></div>
+<div class="row"><button class="pri" id="rec">🎤 Je répète</button></div>
+<div id="fb" class="fb hide"></div>
+<div class="row"><button class="pri hide" id="next">Suivant →</button></div>
+</div>
+<div id="end" class="card hide"><div class="big" id="final"></div><p id="msg"></p><button class="pri" id="again2" style="width:100%">Rejouer (nouvel ordre)</button></div>
+<p class="credit">Extraits de vidéos libres : « La vie secrète des vélos » (CC BY-SA 4.0), vœux 2021 et marche pour le climat de Montbéliard (CC BY 4.0, Thomas Bresson), interview de Richard Stallman par GeLibreEdu (CC BY-SA 3.0).</p>
+</main>
+<script>
+var CLIPS=[["clips/velos-33.mp4", "À l’état sauvage, les vélos vivent dans les coteaux où ils peuvent assouvir leur besoin de grande vitesse.", "In the wild, bikes live on the hillsides where they can satisfy their need for high speed."], ["clips/velos-98.mp4", "Le vélo ne semble jamais aussi heureux que lorsqu’il dévale la pente.", "The bike never seems as happy as when it hurtles down the slope."], ["clips/velos-299.mp4", "Sa légèreté et sa grande souplesse lui permettent de grimper aisément aux arbres.", "Its lightness and great suppleness let it climb trees easily."], ["clips/velos-439.mp4", "Ainsi perché, il peut dormir à l’abri des menaces.", "Perched like that, it can sleep sheltered from threats."], ["clips/velos-563.mp4", "La menace principale qui guette le vélo est l’automobile.", "The main threat lying in wait for the bike is the car."], ["clips/velos-613.mp4", "L’aspect inanimé de celle-ci le conduit souvent à commettre des imprudences.", "The lifeless look of the car often leads it to act carelessly."], ["clips/velos-702.mp4", "Il sème aisément l’automobile, trop pataude pour le suivre sur son territoire.", "It easily leaves the car behind, too clumsy to follow it onto its territory."], ["clips/velos-822.mp4", "Bien que souvent solitaire, il arrive que deux vélos se rencontrent et partagent ensemble un bout de chemin.", "Although often solitary, it happens that two bikes meet and share part of the road together."], ["clips/voeux-276.mp4", "Prenez soin de vous, et j’espère vous revoir bientôt en réel.", "Take care of yourselves, and I hope to see you again soon in person."], ["clips/stall-1386.mp4", "Pourquoi enseigner des logiciels libres dans les écoles ?", "Why teach free software in schools?"], ["clips/stall-1696.mp4", "Il faut un effort, et les écoles doivent le faire.", "It takes an effort, and schools must make it."], ["clips/stall-1874.mp4", "C’est dans tous les champs de la vie, mais dans l’informatique, qu’est-ce que ça veut dire ?", "It applies to every area of life, but in computing, what does it mean?"], ["clips/stall-5611.mp4", "Il faut le faire, c’est le devoir de l’école.", "It has to be done; it is the school’s duty."], ["clips/climat-262.mp4", "Nous étions combien ? Trois cents la dernière fois ?", "How many of us were there? Three hundred last time?"], ["clips/climat-1635.mp4", "On est là pour dire qu’on s’est réveillés !", "We are here to say that we have woken up!"], ["clips/climat-1764.mp4", "Et surtout, on est là pour dire qu’on va réveiller un paquet de monde !", "And above all, we are here to say that we are going to wake up a whole lot of people!"], ["clips/climat-2884.mp4", "Accepter des changements importants dans notre façon de vivre quotidienne.", "Accepting major changes in the way we live day to day."], ["clips/climat-3070.mp4", "C’est vraiment de la responsabilité des gens qui nous représentent.", "It really is the responsibility of the people who represent us."], ["clips/climat-3329.mp4", "Faire payer le vrai prix à ceux qui polluent, c’est maintenant.", "Making polluters pay the real price starts now."], ["clips/climat-3361.mp4", "La question du nucléaire, des déchets nucléaires : personne ne les veut derrière chez soi.", "As for nuclear power and nuclear waste: nobody wants them in their backyard."], ["clips/climat-3398.mp4", "La transition pour utiliser les énergies renouvelables, c’est maintenant que ça s’organise.", "The transition to renewable energy is being organised right now."]];
+var $=function(i){return document.getElementById(i)};
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g," ").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,order,round,score,cur,rec,listening=false,done=false,v=$("v");
+function esc(t){return t.replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function start(){order=shuffle(CLIPS).slice(0,10);round=0;score=0;$("start").classList.add("hide");$("end").classList.add("hide");$("game").classList.remove("hide");next()}
+function next(){cur=order[round];done=false;$("n").textContent="Phrase "+(round+1)+" / "+order.length;$("sc").textContent=score+" pts";
+$("sent").innerHTML=esc(cur[1]);$("fb").className="fb hide";$("next").classList.add("hide");$("rec").disabled=false;$("rec").textContent=SR?"🎤 Je répète":"✅ Je l’ai dit";
+v.src=cur[0];v.playbackRate=1;v.load();v.play().catch(function(){})}
+function grade(heard){var want=cur[1].split(/\s+/),hs=norm(heard).split(" "),pool=hs.slice(),ok=0,out=[];
+want.forEach(function(w){var k=norm(w);if(!k){out.push(esc(w));return}var i=pool.indexOf(k);if(i>=0){pool.splice(i,1);ok++;out.push('<span class="w ok">'+esc(w)+'</span>')}else out.push('<span class="w ko">'+esc(w)+'</span>')});
+var n=want.filter(function(w){return norm(w)}).length,pc=Math.round(100*ok/n);finish(pc,out.join(" "),heard)}
+function finish(pc,html,heard){if(done)return;done=true;var pts=pc>=80?10:pc>=50?5:0;score+=pts;$("sc").textContent=score+" pts";
+$("sent").innerHTML=html||esc(cur[1]);var g=pc>=80?"ok":"ko";
+$("fb").className="fb "+g;$("fb").innerHTML="<b>"+(pc>=80?"Très bien !":pc>=50?"Presque. Réécoute et réessaie les mots rouges.":"À retravailler : écoute encore, plus lentement.")+"</b> ("+pc+" %)"+'<div class="en">'+esc(cur[2])+"</div>"+(heard?'<div class="heard">J’ai entendu : « '+esc(heard)+' »</div>':"");
+$("next").classList.remove("hide");$("next").textContent=round+1>=order.length?"Voir mon score":"Suivant →";$("rec").textContent=SR?"🎤 Réessayer":"✅ Je l’ai dit"}
+$("rec").onclick=function(){
+ if(!SR){finish(100,"","");return}
+ if(listening){rec.stop();return}
+ v.pause();rec=new SR();rec.lang="fr-FR";rec.interimResults=false;rec.maxAlternatives=3;listening=true;$("rec").textContent="⏹ Parle… (clique pour finir)";$("rec").classList.add("rec");
+ rec.onresult=function(e){var best="",want=norm(cur[1]).split(" "),sc=-1;for(var i=0;i<e.results[0].length;i++){var t=e.results[0][i].transcript;var c=norm(t).split(" ").filter(function(w){return want.indexOf(w)>=0}).length;if(c>sc){sc=c;best=t}}done=false;grade(best)};
+ rec.onerror=function(e){$("fb").className="fb ko";$("fb").textContent=e.error==="not-allowed"?"Micro refusé : autorise le micro dans ton navigateur.":"Je n’ai rien entendu. Réessaie."};
+ rec.onend=function(){listening=false;$("rec").classList.remove("rec");if($("rec").textContent.indexOf("⏹")===0)$("rec").textContent="🎤 Réessayer"};
+ try{rec.start()}catch(x){listening=false}
+};
+$("again").onclick=function(){v.currentTime=0;v.playbackRate=1;v.play()};
+$("slow").onclick=function(){v.currentTime=0;v.playbackRate=0.7;v.play()};
+$("next").onclick=function(){round++;if(round>=order.length){v.pause();$("game").classList.add("hide");$("end").classList.remove("hide");$("final").textContent=score+" / 100";$("msg").textContent=score>=80?"Excellent, ta prononciation est très claire !":score>=50?"Bien joué. Rejoue pour t’améliorer.":"Continue : écoute la phrase, puis répète-la plus lentement."}else next()};
+$("go").onclick=start;$("again2").onclick=start;
+if(!SR)document.querySelector("#start p").textContent+=" Ton navigateur ne reconnaît pas la voix : tu répètes à voix haute puis tu cliques « Je l’ai dit » (pas de vérification automatique).";
+</script></body></html>
