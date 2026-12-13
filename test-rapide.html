@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Écoute et devine</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b18;--mut:#6b665e;--card:#fff;--bd:#e4ded3;--ac:#2f5bd8;--ok:#1f8a4c;--ko:#c0392b;--okbg:#e6f5ec;--kobg:#fbe9e6}
+@media (prefers-color-scheme:dark){:root{--bg:#16150f;--fg:#f1eee7;--mut:#a39d90;--card:#201f18;--bd:#38352b;--ac:#7c9bff;--ok:#5fd092;--ko:#ff8b7d;--okbg:#17301f;--kobg:#35201c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;font-size:15px;color:var(--mut);margin-bottom:8px}
+video{width:100%;border-radius:10px;background:#000;max-height:260px;display:block}
+.listen{display:flex;gap:8px;margin:10px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:12px;padding:12px 14px;text-align:left}
+button:hover:not(:disabled){border-color:var(--ac)}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac);text-align:center;font-weight:600}
+button:disabled{cursor:default}
+.opts{display:grid;gap:8px}
+.opts button.ok{background:var(--okbg);border-color:var(--ok)}
+.opts button.ko{background:var(--kobg);border-color:var(--ko)}
+.fb{padding:12px;border-radius:10px;margin-top:10px}
+.fb.ok{background:var(--okbg)}.fb.ko{background:var(--kobg)}
+.fb .fr{font-weight:600;font-size:18px}
+.fb .en{color:var(--mut);margin-top:4px}
+.big{font-size:40px;font-weight:700;text-align:center;margin:10px 0}
+.credit{font-size:13px;color:var(--mut)}
+.credit a{color:var(--ac)}
+.hide{display:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Écoute et devine</h1>
+<p class="sub">Tu regardes un extrait ou tu écoutes une phrase en français. Choisis le bon sens. Prends ton temps, tu peux réécouter autant que tu veux.</p>
+
+<div id="start" class="card">
+  <p>30 extraits de vraies vidéos françaises. Regarde, écoute, puis choisis le bon sens en anglais. L’ordre change à chaque partie.</p>
+  <button class="pri" id="go" style="width:100%">Jouer</button>
+  <p class="credit" style="margin-top:12px">Vidéos hébergées par archive.org, non copiées ici :
+  « La vie secrète des vélos » de Simon et Tristan (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) ;
+  « Vœux 2021 » et « Marche pour le climat, Montbéliard » de Thomas Bresson (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) ;
+  « Stallman, interview par GeLibreEdu » (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>). Extraits raccourcis.</p>
+</div>
+
+<div id="game" class="card hide">
+  <div class="top"><span id="n"></span><span id="pts"></span></div>
+    <video id="v" controls playsinline preload="metadata"></video>
+  <p id="vnote" class="credit hide"></p>
+  <div class="listen"><button id="play" class="pri" style="flex:1">🔁 Revoir l’extrait</button></div>
+  <div class="opts" id="opts"></div>
+  <div id="fb"></div>
+  <button class="pri hide" id="next" style="width:100%;margin-top:10px">Suivant</button>
+</div>
+
+<div id="end" class="card hide">
+  <div class="big" id="score"></div>
+  <p id="msg" style="text-align:center"></p>
+  <div class="row"><button class="pri" id="again">Rejouer</button></div>
+</div>
+</main>
+
+<script>
+(function(){
+var VID={
+  velos:{src:"https://archive.org/download/LaVieSecreteDesVelos/LaVieDesVelos.mp4"},
+  voeux:{src:"https://archive.org/download/2020-12-31-voeux-2021/2020-12-31_Voeux-2021.mp4"},
+  stall:{src:"https://archive.org/download/Stalmann_geneva_video/Stallman_geneve_2010.mp4"},
+  climat:{src:"https://archive.org/download/20181013MarchePourLeClimatMontbeliard/20181013%20-%20Marche%20pour%20le%20climat%20Montb%C3%A9liard.mp4"}
+};
+/* Extraits : [vidéo, début s, fin s, phrase FR, traduction EN] */
+var CLIPS=[
+["velos",3.3,8.9,"À l’état sauvage, les vélos vivent dans les coteaux où ils peuvent assouvir leur besoin de grande vitesse.","In the wild, bikes live on the hillsides where they can satisfy their need for high speed."],
+["velos",9.8,13.5,"Le vélo ne semble jamais aussi heureux que lorsqu’il dévale la pente.","The bike never seems as happy as when it hurtles down the slope."],
+["velos",15.1,22.5,"Particulièrement habile grâce à ses roues et son guidon pivotant, il se nourrit de fruits et de baies qu’il trouve dans la nature.","Particularly skilful thanks to its wheels and swivelling handlebars, it feeds on fruit and berries that it finds in nature."],
+["velos",29.9,34.5,"Sa légèreté et sa grande souplesse lui permettent de grimper aisément aux arbres.","Its lightness and great suppleness let it climb trees easily."],
+["velos",43.9,47.6,"Ainsi perché, il peut dormir à l’abri des menaces.","Perched like that, it can sleep sheltered from threats."],
+["velos",56.3,60.6,"La menace principale qui guette le vélo est l’automobile.","The main threat lying in wait for the bike is the car."],
+["velos",61.3,66.7,"L’aspect inanimé de celle-ci le conduit souvent à commettre des imprudences.","The lifeless look of the car often leads it to act carelessly."],
+["velos",70.2,74.4,"Il sème aisément l’automobile, trop pataude pour le suivre sur son territoire.","It easily leaves the car behind, too clumsy to follow it onto its territory."],
+["velos",82.2,88.4,"Bien que souvent solitaire, il arrive que deux vélos se rencontrent et partagent ensemble un bout de chemin.","Although often solitary, it happens that two bikes meet and share part of the road together."],
+["velos",104.0,112.2,"Espèce en tout point raisonnable et mesurée, les vélos devenus vieux et affaiblis rejoignent souvent une communauté qui veille sur leurs vieux jours.","A thoroughly reasonable and measured species, bikes grown old and weak often join a community that watches over their old age."],
+["voeux",9.7,18.8,"Moi, Paul Dupond, maire de Briquesville, je vous souhaite à tous et à toutes une très bonne année 2021.","I, Paul Dupond, mayor of Briquesville, wish you all a very good year 2021."],
+["voeux",19.6,27.1,"Que celle-ci vous soit, pour vous comme pour vos proches, riche en événements joyeux, malgré la crise sanitaire actuelle.","May this year be rich in joyful events for you and your loved ones, despite the current health crisis."],
+["voeux",27.6,31.4,"Prenez soin de vous, et j’espère vous revoir bientôt en réel.","Take care of yourselves, and I hope to see you again soon in person."],
+["stall",46.5,53.5,"Un programme est libre s’il respecte la liberté et la communauté des utilisateurs.","A program is free if it respects the freedom and the community of its users."],
+["stall",138.6,143.9,"Pourquoi enseigner des logiciels libres dans les écoles ?","Why teach free software in schools?"],
+["stall",169.6,173.4,"Il faut un effort, et les écoles doivent le faire.","It takes an effort, and schools must make it."],
+["stall",187.4,193.4,"C’est dans tous les champs de la vie, mais dans l’informatique, qu’est-ce que ça veut dire ?","It applies to every area of life, but in computing, what does it mean?"],
+["stall",239.4,246.7,"Elle pose la mauvaise question, et ils trouvent la mauvaise réponse, naturellement.","She asks the wrong question, and they find the wrong answer, naturally."],
+["stall",352.0,361.0,"Donc, les deux sont des séries d’étapes à faire pour arriver au résultat désiré.","So both are series of steps to follow to reach the desired result."],
+["stall",441.2,450.5,"Donc il y a le choix entre propager l’inertie sociale, ou changer le chemin de la société.","So there is a choice between spreading social inertia and changing the path of society."],
+["stall",456.0,463.7,"L’inertie sociale est le plus grand obstacle à l’adoption des logiciels libres.","Social inertia is the biggest obstacle to the adoption of free software."],
+["stall",561.1,564.8,"Il faut le faire, c’est le devoir de l’école.","It has to be done; it is the school’s duty."],
+["stall",585.0,593.3,"Pourquoi est-ce que beaucoup de développeurs de logiciels privateurs offrent leurs programmes gratuitement aux écoles ?","Why do so many developers of proprietary software offer their programs to schools for free?"],
+["climat",26.2,29.8,"Nous étions combien ? Trois cents la dernière fois ?","How many of us were there? Three hundred last time?"],
+["climat",47.1,54.3,"Plus de cent mille personnes sont descendues dans la rue le huit septembre dernier sur une action spontanée.","More than a hundred thousand people took to the streets last 8 September in a spontaneous action."],
+["climat",163.5,167.0,"On est là pour dire qu’on s’est réveillés !","We are here to say that we have woken up!"],
+["climat",176.4,181.9,"Et surtout, on est là pour dire qu’on va réveiller un paquet de monde !","And above all, we are here to say that we are going to wake up a whole lot of people!"],
+["climat",288.4,292.3,"Accepter des changements importants dans notre façon de vivre quotidienne.","Accepting major changes in the way we live day to day."],
+["climat",307.0,310.1,"C’est vraiment de la responsabilité des gens qui nous représentent.","It really is the responsibility of the people who represent us."],
+["climat",332.9,336.0,"Faire payer le vrai prix à ceux qui polluent, c’est maintenant.","Making polluters pay the real price starts now."],
+["climat",336.1,340.0,"La question du nucléaire, des déchets nucléaires : personne ne les veut derrière chez soi.","As for nuclear power and nuclear waste: nobody wants them in their backyard."],
+["climat",339.8,345.6,"La transition pour utiliser les énergies renouvelables, c’est maintenant que ça s’organise.","The transition to renewable energy is being organised right now."]
+];
+/* Phrases lues à voix haute (voix du navigateur) */
+
+
+var $=function(i){return document.getElementById(i)};
+var v=$("v"),fr=null,round,order,score,streak,cur,answered,stopAt=null;
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+function buildDeck(){
+  var c=shuffle(CLIPS).slice(0,30).map(function(x){return {k:"clip",v:x[0],a:x[1],b:x[2],fr:x[3],en:x[4],f:"clips/"+x[0]+"-"+Math.round(x[1]*10)+".mp4"}});
+  return c;
+}
+function allEn(){return CLIPS.map(function(x){return x[4]})}
+
+function start(){
+  order=buildDeck();round=0;score=0;streak=0;
+  $("start").classList.add("hide");$("end").classList.add("hide");$("game").classList.remove("hide");
+  next();
+}
+function next(){
+  if(round>=order.length){return finish()}
+  cur=order[round];answered=false;
+  $("n").textContent="Phrase "+(round+1)+" / "+order.length;
+  $("pts").textContent=score+" pts"+(streak>1?"  ·  🔥 "+streak:"");
+  $("fb").innerHTML="";$("next").classList.add("hide");
+  // options : bonne réponse + 3 autres, mélangées
+  var others=shuffle(allEn().filter(function(e){return e!==cur.en})).slice(0,3);
+  var opts=shuffle(others.concat([cur.en]));
+  var h="";opts.forEach(function(o){h+='<button data-o="'+esc(o)+'">'+esc(o)+'</button>'});
+  $("opts").innerHTML=h;
+  Array.prototype.forEach.call($("opts").children,function(b){b.onclick=function(){answer(b.getAttribute("data-o"))}});
+  $("vnote").classList.add("hide");
+  if(cur.k==="clip"){
+    v.classList.remove("hide");
+    var u=cur.f;
+    if(v.getAttribute("data-s")!==u){v.src=u;v.setAttribute("data-s",u);v.load()}
+  }else{v.classList.add("hide");v.pause()}
+  round++;
+  play();
+}
+function noVideo(){
+  if(!cur||answered)return;
+  var n=$("vnote");
+  n.innerHTML='La vidéo ne se charge pas. <a href="'+VID[cur.v].src+'#t='+Math.floor(cur.a)+'" target="_blank" rel="noopener">Ouvrir la vidéo</a> (à '+Math.floor(cur.a/60)+' min '+Math.floor(cur.a%60)+' s). Phrase : <b>'+esc(cur.fr)+'</b>';
+  n.classList.remove("hide");
+}
+v.addEventListener("error",noVideo);
+function seekPlay(me){
+  try{v.currentTime=0;stopAt=null;var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}
+}
+function play(){
+  stopAt=null;
+  v.pause();
+  if(cur.k==="clip"){
+    var me=cur;
+    if(v.readyState>=1)seekPlay(me);
+    else{
+      v.addEventListener("loadedmetadata",function f(){v.removeEventListener("loadedmetadata",f);if(cur===me&&!answered)seekPlay(me)});
+      setTimeout(function(){if(cur===me&&!answered&&v.readyState===0)noVideo()},10000);
+    }
+  }
+}
+v.addEventListener("timeupdate",function(){if(stopAt!==null&&v.currentTime>=stopAt){v.pause();stopAt=null}});
+$("play").onclick=function(){if(v.readyState===0)noVideo();else play()};
+
+function answer(o){
+  if(answered)return;answered=true;
+  var good=(o===cur.en);
+  var gain=0;
+  if(good){streak++;gain=10;score+=gain}else{streak=0}
+  Array.prototype.forEach.call($("opts").children,function(b){
+    b.disabled=true;
+    var x=b.getAttribute("data-o");
+    if(x===cur.en)b.classList.add("ok");else if(x===o)b.classList.add("ko");
+  });
+  $("pts").textContent=score+" pts"+(streak>1?"  ·  🔥 "+streak:"");
+  $("fb").innerHTML='<div class="fb '+(good?"ok":"ko")+'">'+
+    (good?"✔ Bravo":"✘ Pas tout à fait")+
+    '<div class="fr">'+esc(cur.fr)+'</div><div class="en">'+esc(cur.en)+'</div></div>';
+  $("next").classList.remove("hide");
+  $("next").textContent=round>=order.length?"Voir le score":"Suivant";
+}
+function finish(){
+  v.pause();
+  $("game").classList.add("hide");$("end").classList.remove("hide");
+  $("score").textContent=score+" points";
+  $("msg").textContent=score>=240?"Excellent, tu comprends très bien !":score>=150?"Bien joué, continue d’écouter.":"Rejoue : à chaque partie les phrases changent.";
+}
+$("go").onclick=start;$("again").onclick=start;$("next").onclick=next;
+})();
+</script>
+</body>
+</html>
